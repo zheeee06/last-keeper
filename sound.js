@@ -1,11 +1,12 @@
 import {loopBuffer} from './loops.js'
 
 const beds={ocean:[20,.9],wind:[18,1.25],score:[42.12,2]}
-const clips=['wood','stone','iron','door','pickup','static','key','wipe','lamp','horn']
+const calls=Array.from({length:6},(_,i)=>'radio-'+(i+1))
+const clips=[...calls,'gull','wood','stone','iron','door','pickup','static','key','wipe','lamp','horn']
 const steps={wood:[.22,.79,1.34,1.86],stone:[.36,1.17,1.96,2.75],iron:[.07,1.05,1.79,2.7]}
 const levels={wood:3.1,stone:1.24,iron:1.85,door:2,pickup:.28,static:102,key:.36,wipe:.96,lamp:.26,horn:.16}
 const samples={},loops={}
-let context,master,ambient,score,step=0,distance=0,room='',active=false
+let context,master,ambient,score,duck,step=0,distance=0,room='',active=false
 const sources=new Set()
 
 // Preload all files while the title screen is visible. Only the first
@@ -78,11 +79,15 @@ function start(){
  limiter.threshold.value=-6;limiter.knee.value=5;limiter.ratio.value=10
  limiter.connect(context.destination)
  master=bus(limiter,.88)
- ambient={ocean:bed('ocean',master),wind:bed('wind',master)}
- score=bed('score',master)
+ // Room fades and speech ducking use independent gain stages.
+ duck=bus(master)
+ ambient={ocean:bed('ocean',master),wind:bed('wind',duck)}
+ score=bed('score',duck)
  ramp(score,.16,3)
  active=true;step=0;distance=.3;room=''
  place('outside')
+ // One distant cry in the lull between the first call and the fuse.
+ play('gull',12.4,0,Infinity,.86)
 }
 function stop(){
  if(!active)return
@@ -101,7 +106,22 @@ function move(surface,travel){
 }
 function radio(index){
  if(!active)return
- play('static',0,.13,.29,index===0?185:90)
+ const name=calls[index],clip=samples[name]
+ if(!clip){play('static',0,.13,.29,90);return}
+ // The approved transmissions already contain the clicks, filtered voice
+ // and radio noise. Keep the sea and all interaction sounds independent.
+ const now=context.currentTime,end=now+clip.duration
+ const gain=duck.gain,low=10**(-6/20)
+ if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now)
+ else{
+  const current=gain.value
+  gain.cancelScheduledValues(now)
+  gain.setValueAtTime(current,now)
+ }
+ gain.linearRampToValueAtTime(low,now+.09)
+ gain.setValueAtTime(low,end-.08)
+ gain.linearRampToValueAtTime(1,end+.47)
+ play(name,0,0,Infinity,1)
 }
 function restore(phase){
  if(!active)return
@@ -113,7 +133,7 @@ function restore(phase){
  play('lamp',1.5)
  ramp(score,0,2.5)
  if(samples.score){
-  const ending=bus(master,0),track=source(samples.score,ending)
+  const ending=bus(duck,0),track=source(samples.score,ending)
   const now=context.currentTime
   track.start(now,42)
   for(const [t,v] of [[0,0],[2.5,.34],[7,.38],[9.5,.105],[15,.105],[17.8,0]])
@@ -131,4 +151,8 @@ function restore(phase){
 globalThis.document?.addEventListener('visibilitychange',()=>{
  if(active)(document.hidden?context.suspend():context.resume()).catch(()=>{})
 })
-export const sound={start,stop,play,place,move,radio,restore}
+// Use the same timeline as scheduled sources, including when the output
+// device is under load. Fall back to the renderer clock for silent play.
+export const sound={start,stop,play,place,move,radio,restore,
+ get clock(){return active&&context.state==='running'?context.currentTime:null}
+}

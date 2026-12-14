@@ -21,7 +21,8 @@ export const subtitles=lines.map((line,i)=>{
  const offsets=[0,...breaks[i].map(word=>line.indexOf(word)),line.length]
  return offsets.slice(1).map((end,n)=>line.slice(offsets[n],end).trim())
 })
-const durations=[[2.65,2.15,2.25,2.95],[1.9,3.1,1.6],[3.5,3.1],[3.6,3.95],[2.65,3.55],[2.7,1.6,3.8]]
+// Measured from the start click of each approved radio take, in seconds.
+const durations=[[2.82,1.48,1.45,1.98],[1.62,2.06,1.3],[3.54,2.22],[2.73,3.12],[2.38,3.14],[2.98,1.22,2.4]]
 export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,flame,core,crystal,lever,matte,put,cyl,box,flush,wood,iron,black,sea}){
  const {PI,sin,cos}=Math
  const gold=matte(0xc18a42),linen=matte(0xe3d1ac),ceramic=matte(0xe8e1c9)
@@ -42,14 +43,15 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
   card.classList.add('visible')
  }
  function advanceCaption(t){
-  if(cue<0||t<speaking)return
-  if(++page===subtitles[cue].length){
-   cue=-1
-   if(pending.length)say(pending.shift(),t)
-   else card.classList.remove('visible')
-  }else{
-   card.textContent=subtitles[cue][page]
-   speaking+=durations[cue][page]
+  while(cue>=0&&t>=speaking){
+   if(++page===subtitles[cue].length){
+    cue=-1
+    if(pending.length)say(pending.shift(),t)
+    else card.classList.remove('visible')
+   }else{
+    card.textContent=subtitles[cue][page]
+    speaking+=durations[cue][page]
+   }
   }
  }
  function halo(room,x,y,z,s){
@@ -179,7 +181,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
   if(phase>=4||now<locked||inventory.length!==3)return
   phase++;stepAt=now
   sound.restore(phase)
-  locked=now+[0,2.1,2.65,5.1,0][phase]
+  locked=now+[0,2.1,2.65,5.48,0][phase]
   if(phase===3)say(4,now)
   if(phase===4){litAt=now;bag.textContent=''}
  }
@@ -249,5 +251,6 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
   if(progress>9.7&&phase===4){say(5,t);phase=5}
  }
  return {reset,say,collect,restore,update,items,get count(){return inventory.length},
+  get transmissionsComplete(){return phase===5&&cue<0},
   get phase(){return phase},get stepAt(){return stepAt},get litAt(){return litAt},busy:t=>t<locked}
 }

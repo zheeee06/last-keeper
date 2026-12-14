@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),fs=require('fs'),esbuild=require('esbuild
  let errors=[]
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
  page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text())}})
- const source=fs.readFileSync('main.js','utf8').replace('render.render(area,cam)','if(!window.skip)render.render(area,cam)').replace('requestAnimationFrame(frame)','window.advance=n=>{for(let i=0;i<n;i++){window.skip=i<n-1;frame(last+50)}return [x,z,stepIndex,hint.textContent]}')
+ const source=fs.readFileSync('main.js','utf8').replaceAll('sound.clock','null').replace('render.render(area,cam)','if(!window.skip)render.render(area,cam)').replace('requestAnimationFrame(frame)','window.advance=n=>{for(let i=0;i<n;i++){window.skip=i<n-1;frame(last+50)}return [x,z,stepIndex,hint.textContent]}')
  const js=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
  await page.route('https://game.test/**',route=>{
   const f=new URL(route.request().url()).pathname.slice(1)||'index.html'
@@ -44,7 +44,7 @@ const {chromium}=require('playwright'),fs=require('fs'),esbuild=require('esbuild
  await tap();await move(73);await shot('ignition')
  await move(58);await shot('beam')
  await move(119);await shot('answer')
- await move(170);await page.waitForTimeout(1500);await shot('end')
+ await move(170);await page.waitForFunction(()=>getComputedStyle(document.querySelector('#ending')).opacity==='1');await shot('end')
  assert.ok(await page.locator('body.finished').count())
  await page.tap('#again');await move(3);await page.tap('main button')
  await move(350,'w','Take fuse')

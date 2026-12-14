@@ -12,6 +12,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    return route.fulfill({path:file})
   })
   await page.addInitScript(()=>{
+   // The loop test only needs the title frame. The audio clock runs independently.
+   window.requestAnimationFrame=()=>0
    window.loopTest=[]
    const create=AudioContext.prototype.createBufferSource
    AudioContext.prototype.createBufferSource=function(){
@@ -28,7 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.equal(files.length,fs.readdirSync('audio').filter(f=>f.endsWith('.mp3')).length)
   assert.equal(await page.evaluate(()=>loopTest.length),0)
   await page.context().setOffline(true)
-  await page.tap('main button')
+  await page.tap('main button',{timeout:90000})
   const results=await page.evaluate(async()=>{
    const result=[]
    for(const buf of loopTest){

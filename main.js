@@ -356,7 +356,9 @@ render.domElement.onclick=lock
 $('main').onclick=()=>{
  if($('button').disabled||playing)return
  playing=true;document.body.classList.add('play');lock()
+ last=performance.now()
  sound.start()
+ lastAudio=sound.clock
  tale.say(0,time.value)
 }
 function fieldOfView(){
@@ -476,17 +478,24 @@ function navigate(f,r,s,dt){
  return eye
 }
 
-let last=performance.now(),frameTime=16,frames=0,limit=1.65
+let last=performance.now(),lastAudio=null,frameTime=16,frames=0,limit=1.65
 resize();addEventListener('resize',resize)
+document.addEventListener('visibilitychange',()=>{last=performance.now()})
 function frame(now){
- let dt=min(.075,(now-last)*.001);last=now
+ // Keep speech, the horn and the closing shot in sync even on slow GPUs.
+ // Cap only the movement step, not the elapsed time of a transmission.
+ const clock=sound.clock
+ const delta=document.hidden?0:clock!==null&&lastAudio!==null
+  ?max(0,clock-lastAudio):max(0,(now-last)*.001)
+ lastAudio=clock
+ let dt=min(.075,delta);last=now
  if(touch&&dt>0){
   frameTime+=.05*(dt*1000-frameTime)
   if(++frames>105&&frameTime>35&&render.getPixelRatio()>.8){
    limit=max(.8,render.getPixelRatio()*.8);resize();frames=0
   }
  }
- time.value+=dt;let t=time.value
+ time.value+=delta;let t=time.value
  lamp.intensity=24+sin(t*5)+sin(t*8)
  let eye=height(z)+1.63
  if(playing&&tale.litAt===null){
@@ -521,7 +530,7 @@ function frame(now){
    cam.position.set(-.42+k*.74,3.04,13-2*k)
    cam.rotation.set(.185,-.18+.045*k,0,'YXZ')
   }
-  if(age>=19&&!document.body.classList.contains('finished')){
+  if(age>=19&&tale.transmissionsComplete&&!document.body.classList.contains('finished')){
    sound.stop()
    document.body.classList.add('finished')
    if(document.pointerLockElement)document.exitPointerLock()
