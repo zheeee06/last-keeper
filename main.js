@@ -1,3 +1,4 @@
+import {interior} from './interior.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const $=s=>document.querySelector(s),touch=navigator.maxTouchPoints>0
@@ -57,7 +58,7 @@ void swell(vec2 dir,float k,float a,float s){
  p.y+=sin(w)*a;slope+=cos(w)*a*k*dir;
 }
 void main(){
- p=position;slope=vec2(0.);
+ p=(modelMatrix*vec4(position,1.)).xyz;slope=vec2(0.);
  swell(vec2(.44,.9),.74,.24,1.38);
  swell(vec2(-.52,.86),1.17,.13,1.75);
  swell(vec2(.8,-.6),2.6,.055,2.53);
@@ -68,6 +69,7 @@ varying vec3 p;
 varying vec2 slope;
 uniform sampler2D noiseMap,shore;
 void main(){
+ float wave=p.y< -10.?p.y+20.:p.y;
  float t=clock;
  vec3 v=normalize(p-cameraPosition);
  float dist=distance(cameraPosition,p);
@@ -79,14 +81,14 @@ void main(){
  vec3 n=normalize(vec3(-s.x,1.,-s.y));
  vec3 r=reflect(v,n);
  float f=pow(1.-max(dot(-v,n),0.),4.);
- vec3 water=vec3(.024,.097,.128)+vec3(.03,.087,.095)*(p.y+.45);
+ vec3 water=vec3(.024,.097,.128)+vec3(.03,.087,.095)*(wave+.45);
  vec3 col=mix(water,sky(vec3(r.x,abs(r.y),r.z)),.13+.64*f);
  float sh=texture2D(shore,(uv+s*.85)*vec2(.0097656,-.0097656)+vec2(.498,.502)).a;
  float lace=a.b*.52+b.b*.33+c.b*.15;
- float froth=smoothstep(.74,.91,lace+.37*sh+p.y*.34);
+ float froth=smoothstep(.74,.91,lace+.37*sh*step(-10.,p.y)+wave*.34);
  col=mix(col,vec3(.76,.86,.89)*(.65+c.b*.4),froth);
  float glint=pow(max(0.,dot(r,normalize(vec3(-1.08,2.85,9.)-p))),48.);
- col+=vec3(1.,.48,.12)*glint*max(0.,1.-length(uv-vec2(-1.,9.))*.15);
+ col+=step(-10.,p.y)*vec3(1.,.48,.12)*glint*max(0.,1.-length(uv-vec2(-1.,9.))*.15);
  gl_FragColor=vec4(mix(col,sky(normalize(vec3(v.x,0.,v.z))),1.-exp(-.013*dist-.0003*dist*dist)),1.);
 }`,{side:T.DoubleSide})
 ocean.renderOrder=-1
@@ -114,8 +116,8 @@ function put(g,m,x,y,z,shade=1,rx=0,ry=0,rz=0){
  if(!batches.has(m))batches.set(m,[])
  batches.get(m).push(g)
 }
-function flush(){
- for(let [m,gs] of batches)scene.add(new T.Mesh(mergeGeometries(gs),m))
+function flush(target=scene){
+ for(let [m,gs] of batches)target.add(new T.Mesh(mergeGeometries(gs),m))
  batches.clear()
 }
 const box=(m,x,y,z,w,h,d,...args)=>put(new T.BoxGeometry(w,h,d),m,x,y,z,...args)
@@ -349,6 +351,72 @@ function resize(){
  render.setPixelRatio(min(devicePixelRatio,limit,sqrt((touch?950000:2100000)/(innerWidth*innerHeight))))
  render.setSize(innerWidth,innerHeight)
 }
+const {stair,study,lantern,sky}=interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand})
+let area=scene,stepIndex=0,action=null,press=null,arrival=0
+function enter(next,px,pz,angle,tilt){
+ area=next;x=px;z=pz;yaw=angle;pitch=tilt;arrival=time.value;action=null
+ reset()
+ render.domElement.animate([{opacity:.04},{opacity:1}],{duration:360})
+}
+function climb(at){
+ stepIndex=at;enter(stair,0,0,at*PI/16+.74,.07)
+}
+function interact(){if(playing&&action)action()}
+addEventListener('keydown',e=>{if(!e.repeat&&['KeyE','Space'].includes(e.code))interact()})
+addEventListener('pointerdown',e=>{
+ if(playing&&e.pointerId!==moveID)press={id:e.pointerId,x:e.clientX,y:e.clientY}
+})
+addEventListener('pointerup',e=>{
+ if(press?.id!==e.pointerId)return
+ if(hypot(e.clientX-press.x,e.clientY-press.y)<9)interact()
+ press=null
+})
+function navigate(f,r,s,dt){
+ action=null
+ let label='',tip='',eye=1.61
+ const dx=s*(r*cos(yaw)-f*sin(yaw)),dz=-s*(f*cos(yaw)+r*sin(yaw))
+ if(area===scene){
+  z=clamp(z+dz,-18.78,15.35)
+  x=center(z)+clamp(x+dx-center(z),-.86,.86)
+  if(z<-16&&f>0)x+=(6-x)*ease((-z-16)/2)*min(1,dt*3)
+  if(z<-17.65){label='Enter lighthouse';action=()=>climb(0)}
+  else if(elapsed<6)tip=touch?'Left thumb to walk   ·   Drag right to look':'W A S D  to walk   ·   Mouse to look'
+  eye=height(z)+1.63
+ }else if(area===stair){
+  const before=stepIndex
+  stepIndex=clamp(before+f*dt*4.25,0,64)
+  let a=stepIndex*PI/16
+  yaw+=(stepIndex-before)*PI/16
+  x=1.68*cos(a);z=-1.68*sin(a);eye+=stepIndex*.185
+  if(stepIndex>=63.5){label='Enter keeper’s room';action=()=>enter(study,0,1.23,0,-.17)}
+  else if(stepIndex<.2){label='Return outside';action=()=>enter(scene,6,-18.32,PI,-.19);tip='Walk forward to climb'}
+  else if(stepIndex<12)tip='Keep walking forward to climb'
+ }else{
+  const room=area===study
+  let nx=x+dx*.77,nz=z+dz*.77
+  const limit=room?2.63:2.16,dist=hypot(nx,nz)
+  if(dist>limit){nx*=limit/dist;nz*=limit/dist}
+  if(room){
+   if(Math.abs(nx)<1.56&&nz< -1.14)nz=-1.14
+   if(nx< -1.62&&nz<.31&&nz> -1.38)nx=-1.62
+   if(nz>.6&&Math.abs(nx)>.61){
+    if(nx>0){label='Climb to lamp room';action=()=>enter(lantern,0,2.09,0,.012)}
+    else{label='Return to stairs';action=()=>climb(64)}
+   }else if(time.value-arrival<7)tip='Keeper’s room   ·   Move right from the entrance to climb'
+  }else{
+   if(dist<1.28){nx*=1.28/dist;nz*=1.28/dist}
+   if(nz>1.28&&abs(nx)<1.05){label='Return to keeper’s room';action=()=>enter(study,1.43,1.54,.45,-.16)}
+   tip='Lamp room   ·   End of stage 2'
+  }
+  x=nx;z=nz
+ }
+ const msg=[tip,label?(touch?'Tap  ·  ':'E  ·  ')+label:''].filter(Boolean).join('\n')
+ if(hint.textContent!==msg)hint.textContent=msg
+ hint.style.opacity=msg?1:0
+ hint.classList.toggle('active',!!action)
+ return eye
+}
+
 let last=performance.now(),frameTime=16,frames=0,limit=1.65
 resize();addEventListener('resize',resize)
 function frame(now){
@@ -361,22 +429,20 @@ function frame(now){
  }
  time.value+=dt;let t=time.value
  lamp.intensity=24+sin(t*5)+sin(t*8)
+ let eye=height(z)+1.63
  if(playing){
   elapsed+=dt
   let f=keys.has('KeyW')-keys.has('KeyS')-my,r=keys.has('KeyD')-keys.has('KeyA')+mx
   let movement=hypot(f,r),s=dt*1.86/max(1,movement)
-  z=clamp(z-s*(f*cos(yaw)+r*sin(yaw)),-18.78,15.35)
-  x=center(z)+clamp(x+s*(r*cos(yaw)-f*sin(yaw))-center(z),-.86,.86)
-  if(z<-16&&f>0)x+=(6-x)*ease((-z-16)/2)*min(1,dt*3)
+  eye=navigate(f,r,s,dt)
   walk+=min(1,movement)*dt*8;amount+=(min(1,movement)-amount)*dt*9
-  hint.textContent=z<-18?'Lighthouse entrance  ·  End of stage 1':touch?'Left thumb to walk   ·   Drag right to look':'W A S D  to walk   ·   Mouse to look'
-  hint.style.opacity=z<-18||elapsed<6?1:0
  }
  let intro=1-ease(elapsed/1.35),tall=cam.aspect<=1
- cam.position.set(x,height(z)+1.63+.012*sin(t*1.52)+.036*amount*sin(walk),z)
+ cam.position.set(x,eye+.012*sin(t*1.52)+.036*amount*sin(walk),z)
  cam.rotation.set(pitch+intro*(tall?.025:.074)+.002*sin(t),yaw+intro*(tall?-.035:.195+.007*sin(t*.28)),.003*amount*sin(walk*.5),'YXZ')
  dome.position.copy(cam.position)
- render.render(scene,cam)
+ sky.position.copy(cam.position)
+ render.render(area,cam)
  requestAnimationFrame(frame)
 }
 T.DefaultLoadingManager.onLoad=async()=>{

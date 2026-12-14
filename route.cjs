@@ -4,7 +4,7 @@ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['-
 try{
 const page=await browser.newPage({viewport:{width:960,height:540},hasTouch:true,isMobile:true})
 page.on('pageerror',e=>console.log(e));page.on('console',m=>console.log(m.text().slice(0,450)))
-let js=fs.readFileSync('main.js','utf8').replace('render.render(scene,cam)','if(!window.skip)render.render(scene,cam)').replace('requestAnimationFrame(frame)','window.step=(n)=>{for(let i=0;i<n;i++){window.skip=i!==n-1;frame(last+75)}return [x,z,pitch,yaw,render.info.render]}')
+let js=fs.readFileSync('main.js','utf8').replace('render.render(area,cam)','if(!window.skip)render.render(area,cam)').replace('requestAnimationFrame(frame)','window.step=(n)=>{for(let i=0;i<n;i++){window.skip=i!==n-1;frame(last+75)}return [x,z,pitch,yaw,render.info.render]}')
 let bundle=esbuild.buildSync({stdin:{contents:js,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
 await page.route('**/app.js',r=>r.fulfill({body:bundle,contentType:'text/javascript'}))
 await page.goto('http://localhost:3000')
