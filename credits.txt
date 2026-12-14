@@ -1,0 +1,4 @@
+CC0 textures and sky adapted from Poly Haven
+kloppenheim_01_puresky, dark_rock, rough_wood, stone_wall_02, rocky_trail, rusty_metal_02
+https://polyhaven.com/
+Three.js, Cinzel and Karla licenses included.

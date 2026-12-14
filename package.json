@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/karla": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "three": "^0.170.0"
+  },
+  "name": "last-keeper",
+  "private": true,
+  "scripts": {
+    "build": "sh build.sh"
+  }
+}

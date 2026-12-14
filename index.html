@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><link rel="icon" href="data:,"><title>The Last Keeper</title>
+<style>
+@font-face{font-family:Cinzel;src:url(cinzel-latin-400-normal.woff2)}
+@font-face{font-family:Karla;src:url(karla-latin-500-normal.woff2)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#0b1824;color:#fff7e3;font:500 14px Karla,sans-serif}
+canvas,#veil,main{position:fixed;inset:0;width:100%;height:100%}
+#veil{pointer-events:none;background:radial-gradient(ellipse at 52% 48%,transparent 40%,#020d1e75 105%)}
+main{display:flex;align-items:center;justify-content:center;padding-right:45%;background:linear-gradient(90deg,#020b16a8,#09172346 41%,transparent 67%);text-align:center;cursor:pointer;transition:opacity .75s}
+section{font-size:min(7.65vw,14vh);text-shadow:0 3px 25px #04132399;transform:translateY(-4%)}
+h1{font:400 1em/1.06 Cinzel,serif;text-transform:uppercase;letter-spacing:.072em;margin:.22em 0 .49em;padding-left:.072em}
+small{display:block;font-size:.39em;letter-spacing:.42em;padding-left:.42em;margin-bottom:.24em}
+.compass{height:.62em;width:2.25em;color:#f4d597;display:block;margin:auto}
+button{cursor:pointer;background:#07172555;color:inherit;border:1px solid #ffe7b6a6;border-radius:40px;padding:0 2.05em;height:3.85em;font:500 clamp(11px,1vw,15px) Karla,sans-serif;text-transform:uppercase;letter-spacing:.19em;display:flex;align-items:center;gap:1.1em;margin:auto;transition:.3s}
+button:hover{background:#c6a16738;border-color:#ffe7b6}
+button:before{content:"";border: .46em solid transparent;border-left:.72em solid #f6d899;border-right:0}
+#stick,#dot,#hint{position:fixed;pointer-events:none;opacity:0;transition:opacity .45s}
+#stick{width:108px;height:108px;bottom:max(8%,24px);left:max(7%,40px);border:1px solid #ffffff66;border-radius:50%;background:#10222b33}
+#stick div,#dot{background:#fff9e8;width:42px;height:42px;border-radius:50%;position:absolute;left:50%;top:50%;margin:-21px;box-shadow:0 0 6px #03101e55}
+#dot{width:4px;height:4px;margin:-2px}
+#hint{bottom:9%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #000,0 0 12px #000;letter-spacing:.07em;width:90%;line-height:1.6}
+.play main{opacity:0;pointer-events:none}
+.play #dot{opacity:.8}
+.touch.play #stick{opacity:.55}
+.touch #hint{bottom: auto;top:15%}
+@media(max-aspect-ratio: 1/1){main{align-items:flex-end;padding:0 0 11vh;background:linear-gradient(0deg,#030e1aeb,transparent 55%)}section{font-size:min(13vw,10vh)}}
+</style></head><body>
+<div id="veil"></div><main><section>
+<svg class="compass" viewBox="0 0 240 66" fill="currentColor"><path d="M120 0l3 28 16 5-16 4-3 29-3-29-16-4 16-5Z"/><path d="M0 33l87-1 6-3 5 4-5 4-6-3Zm240 0-87-1-6-3-5 4 5 4 6-3Z"/><g stroke="currentColor" fill="none"><circle cx="120" cy="33" r="22" stroke-dasharray="1 4"/><circle cx="120" cy="33" r="15"/></g></svg>
+<h1><small>The Last</small>Keeper</h1>
+<button disabled>Loading</button></section></main>
+<div id="dot"></div><div id="stick"><div></div></div><div id="hint"></div>
+<script src="app.js"></script></body></html>
