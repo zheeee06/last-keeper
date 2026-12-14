@@ -35,3 +35,7 @@
  .touch #hint.active,#hint.active{bottom:calc(9% + env(safe-area-inset-bottom));left:67%;max-width:56%;font-size:clamp(12px,3.4vw,16px);padding:13px 16px}
  .inspecting #hint,.touch.inspecting #hint{bottom:10%}
 }
+@media(min-aspect-ratio:1/1){
+ body:not(.touch) #hint{top:8%;bottom:auto;max-width:55%}
+ body:not(.touch) #radio{bottom:5%}
+}
