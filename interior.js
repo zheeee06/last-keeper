@@ -1,8 +1,9 @@
-export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand}){
+import {windows,fresnel} from './optics.js'
+export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand,skyCode,uniform}){
  const {sin,cos,PI}=Math, V=(...args)=>new T.Vector3(...args)
- const brass=matte(0xb08043),paper=matte(0xe4cda2),enamel=matte(0xbad2cb),leather=matte(0x552c20)
+ const brass=matte(0xcf9951),paper=matte(0xe4cda2),enamel=matte(0xbad2cb),leather=matte(0x552c20)
  const lit=c=>new T.MeshBasicMaterial({color:c})
- const wick=lit(0xffe2a4),pane=lit(0x96bfd6),jade=lit(0x8ff8ed)
+ const wick=lit(0xffe2a4),pane=windows(T,skyCode,uniform),jade=lit(0x8ff8ed)
  const wall=stone.clone(),floor=wood.clone()
  for(const key of ['map','normalMap','roughnessMap']){
   wall[key]=stone[key].clone();wall[key].repeat.set(6,1.25)
@@ -40,6 +41,11 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
   piece(pane,.676,1.27,.04,.17)
   piece(iron,.046,1.31,.05,.21)
   for(let i of [-1,1])piece(iron,.7,.046,.05,.21,0,i*.23)
+  for(let side of [-1,1]){
+   piece(wood,.092,1.56,.12,.183,side*.399)
+   for(let k of [-1,1])piece(brass,.042,.046,.04,.254,side*.399,k*.63)
+  }
+  piece(iron,1,.086,.19,.195,0,.763)
   piece(wood,1.05,.09,.38,.23,0,-.74)
  }
  for(let room of rooms){
@@ -62,16 +68,31 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
   put(tread,iron,0,y-.05,0,.64)
   let edge=radial(a-step*.48,1.63,y)
   box(brass,edge.x,y,edge.z,1.79,.023,.026,.75,0,a-step*.48)
+  for(let r of [1.04,2.24]){
+   let pin=radial(a,r,y)
+   cyl(brass,pin.x,y+.003,pin.z,.024,.014,.026,6)
+  }
   if(i%2===0){
    for(let r of [.84,2.43]){
     let p=radial(a,r,y)
     cyl(black,p.x,y+.5,p.z,.03,1.04)
     cyl(brass,p.x,y+.89,p.z,.047,.08)
+    cyl(iron,p.x,y+.055,p.z,.079,.119,.11)
+    for(let dy of [.43,.53])cyl(brass,p.x,y+dy,p.z,.044,.031)
    }
   }
   if(i%4===0)cyl(iron,0,y,0,.24,.17)
  }
  for(let r of [.84,2.43])for(let h of [.48,1.01])line(h===1.01?brass:black,Array.from({length:74},(_,i)=>radial(i*step,r,i*rise+h)),h===1.01?.046:.022,180)
+ for(let i=0;i<12;i++){
+  cyl(iron,0,i*1.25,0,.256,.12)
+  tor(brass,0,i*1.25+.07,0,.236,.018)
+ }
+ for(let j=0;j<4;j++){
+  let a=j*PI/2
+  cyl(iron,2.51*cos(a),8,2.51*sin(a),.056,16)
+  for(let y=1;y<16;y+=1.5)cyl(brass,2.51*cos(a),y,2.51*sin(a),.078,.086)
+ }
  bulb(stair,.35,7.4,-.25,13)
  cyl(wick,.35,7.4,-.25,.09,.31)
  for(let dy of [-.18,.18])cyl(black,.35,7.4+dy,-.25,.13,.05)
@@ -80,6 +101,10 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
  box(black,end.x,end.y,end.z,1.94,2.66,.18,1,0,13.66)
  box(door,end.x+.12,end.y,end.z+.06,1.68,2.48,.16,1,0,13.66)
  box(jade,end.x+.23,end.y+.16,end.z+.11,.22,.038,.03,1,0,13.66)
+ for(let y of [12.26,13.99]){
+  box(iron,end.x+.23,y,end.z+.12,1.57,.101,.032,1,0,13.66)
+ }
+ disc(brass,end.x+.58,13.09,end.z-.301,.076,.15)
  flush(stair)
  // Watch room
  shell(study,0,3.55,3.25);boards(3.25)
@@ -149,6 +174,11 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
  flush(study)
  // Glazed lantern gallery with nested Fresnel prisms.
  const sky=dome.clone(),water=ocean.clone()
+ for(let part of [sky,water]){
+  part.material=part.material.clone()
+  part.material.uniforms=uniform
+  part.material.fragmentShader=part.material.fragmentShader.trim().slice(0,-1)+'gl_FragColor.rgb*=vec3(.48,.48,.51);}'
+ }
  water.position.y=-20;lantern.add(sky,water)
  boards(2.65)
  cyl(iron,0,3.73,0,2.72,.16,2.72,48)
@@ -160,30 +190,25 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
  }
  for(let h of [.68,2.62,3.39])tor(black,0,h,0,2.59,.037)
  for(let [y,r,h] of [[.11,.82,.22],[.52,.54,.69],[.89,.813,.12],[1.01,.74,.089],[2.65,.76,.11],[2.78,.61,.16]])cyl(iron,0,y,0,r,h,r,48)
- const crystal=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  vertexShader:`varying vec3 norm,pos;
-  void main(){norm=normal;pos=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 norm,pos;
-  void main(){
-    vec3 n=normalize(norm),v=normalize(pos-cameraPosition),r=reflect(v,n);
-    float f=pow(1.-abs(dot(n,v)),3.);
-    float bar=smoothstep(.04,.14,abs(sin(8.*atan(r.x,r.z))));
-    float band=1.-smoothstep(.27,.65,abs(r.y));
-    float shine=pow(max(0.,dot(r,normalize(vec3(-.62,.16,.78)))),14.);
-    vec3 col=vec3(.055,.14,.185)+vec3(.33,.46,.52)*bar*band+vec3(.29,.32,.31)*f+vec3(.48,.34,.2)*shine;
-    gl_FragColor=vec4(col,.63+.34*f);
-  }`
- })
- cyl(black,0,1.84,0,.156,1.59)
- cyl(enamel,0,1.84,0,.222,.45,.222,32)
- for(let h of [1.555,2.123])cyl(brass,0,h,0,.26,.122)
- for(let i=0;i<26;i++){
-  const y=1.06+i*.061
-  tor(crystal,0,y,0,.63+.05*cos((y-1.83)*3.8),.042)
+ const crystal=fresnel(T)
+ const core=matte(0x928670)
+ cyl(black,0,1.84,0,.088,1.59)
+ for(let h of [1.16,1.32,1.47,2.19,2.36,2.54]){
+  cyl(brass,0,h,0,.158,.068,.169,32)
+  tor(black,0,h+.043,0,.135,.018)
  }
+ put(new T.SphereGeometry(.19,32,20).scale(1,1.46,1),core,0,1.83,0)
+ for(let h of [1.55,2.12])cyl(brass,0,h,0,.207,.076,.202,32)
+ // Continuous stepped glass profile, with a wider central bullseye band.
+ const profile=[]
+ for(let i=0;i<19;i++){
+  let y=1.065+i*.08,r=.652+.032*cos((y-1.81)*3.8)
+  for(let [dr,dy] of [[0,0],[.009,.006],[.012,.02],[.005,.07],[0,.08]])profile.push(new T.Vector2(r+dr,y+dy))
+ }
+ put(new T.LatheGeometry(profile,80),crystal,0,0,0)
+ for(let h of [1.115,1.54,2.11,2.56])tor(brass,0,h,0,.704,.014)
  for(let i=0;i<8;i++){
-  let a=i*PI/4
+  let a=(i+.5)*PI/4
   cyl(brass,.719*sin(a),1.83,.719*cos(a),.024,1.69)
   cyl(brass,.72*sin(a),.977,.72*cos(a),.036,.081)
  }
@@ -192,6 +217,23 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
  disc(brass,0,.54,.61,.106,.05);disc(black,0,.54,.649,.082,.032)
  box(door,0,.018,1.84,1.18,.035,.92)
  for(let x of [-.46,.46])box(iron,x,.045,1.84,.071,.035,.9)
+ for(let i=0;i<32;i++){
+  let a=PI*i/16
+  for(let r of [.76,2.47])cyl(brass,r*sin(a),r>1?.69:.96,r*cos(a),.024,.044,.026,6)
+  if(i%2===0){
+   for(let h of [.76,2.62,3.33])cyl(brass,2.59*sin(a),h,2.59*cos(a),.066,.08)
+  }
+ }
+ for(let i=0;i<20;i++){
+  let a=i*PI/10
+  box(iron,.57*sin(a),.491,.57*cos(a),.066,.432,.115,1,0,a)
+ }
+ tor(brass,0,.54,.671,.095,.009,false)
+ box(brass,0,.54,.694,.037,.157,.028,1,0,0,-.52)
+ for(let y of [.04,.2])tor(brass,0,y,0,.822,.015)
+ for(let h of [1.09,2.57])tor(brass,0,h,0,.707,.038)
+ const sideLight=new T.DirectionalLight(0xffe7c7,2.05)
+ sideLight.position.set(3,4,6);lantern.add(sideLight)
  flush(lantern)
  return {stair,study,lantern,sky}
 }

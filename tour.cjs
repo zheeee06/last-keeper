@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),fs=require('fs'),esbuild=require('esbuild
 ;(async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']})
  try{
- const page=await browser.newPage({viewport:{width:810,height:460},hasTouch:true,isMobile:true})
+ const page=await browser.newPage({viewport:{width:432,height:768},hasTouch:true,isMobile:true})
  let errors=[]
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
  page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text())}})
@@ -23,10 +23,10 @@ const {chromium}=require('playwright'),fs=require('fs'),esbuild=require('esbuild
   console.log(data)
   if(match)assert.ok(data[3].includes(match))
  }
- const tap=()=>page.touchscreen.tap(552,241)
- await page.tap('button')
- await move(380,'w','Enter lighthouse')
- await tap();await move(115,'w');await shot('stairs')
+ const tap=()=>page.touchscreen.tap(315,485)
+ await shot('title');await page.tap('button')
+ await move(56,'w');await shot('pier');await move(324,'w','Enter lighthouse')
+ await tap();await move(138,'w');await shot('stairs')
  await move(200,'w','Enter keeper')
  await tap();await move(3,null,'Keeper');await shot('study')
  await move(19,'w');await shot('desk')

@@ -314,15 +314,15 @@ let moveID,lookID,cx,cy,px,py,mx=0,my=0
 function look(dx,dy){
  yaw-=dx; pitch=clamp(pitch-dy,-1.37,1.45)
 }
-function reset(){keys.clear();moveID=lookID=null;mx=my=0;stick.firstElementChild.style.transform=''}
+function reset(){stick.style.left=stick.style.top='';keys.clear();moveID=lookID=null;mx=my=0;stick.firstElementChild.style.transform=''}
 addEventListener('blur',reset)
 addEventListener('keydown',e=>keys.add(e.code))
 addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('pointerdown',e=>{
  if(!playing)return
- if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&moveID==null){
+ if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&e.clientY>innerHeight*.52&&moveID==null){
   moveID=e.pointerId;cx=e.clientX;cy=e.clientY
-  stick.style.left=cx-54+'px';stick.style.top=cy-54+'px'
+  const radius=stick.offsetWidth/2;stick.style.left=clamp(cx-radius,6,innerWidth-2*radius-6)+'px';stick.style.top=clamp(cy-radius,6,innerHeight-2*radius-6)+'px'
  }else if(!document.pointerLockElement){
   lookID=e.pointerId;px=e.clientX;py=e.clientY
  }
@@ -337,7 +337,7 @@ addEventListener('pointermove',e=>{
  }
 })
 for(let evt of ['pointerup','pointercancel'])addEventListener(evt,e=>{
- if(e.pointerId===moveID){mx=my=0;moveID=null;stick.firstElementChild.style.transform=''}
+ if(e.pointerId===moveID){mx=my=0;moveID=null;stick.style.left=stick.style.top='';stick.firstElementChild.style.transform=''}
  if(e.pointerId===lookID)lookID=null
 })
 function lock(){if(!touch&&!document.pointerLockElement)render.domElement.requestPointerLock?.()?.catch(()=>{})}
@@ -346,12 +346,17 @@ $('main').onclick=()=>{
  if($('button').disabled||playing)return
  playing=true;document.body.classList.add('play');lock()
 }
+function fieldOfView(){
+ if(cam.aspect>1)return 62
+ const v=area===lantern?91:area===study?84:area===stair?84:playing?79:67
+ return min(98,v+max(0,.5625-cam.aspect)*70)
+}
 function resize(){
- cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?71:62;cam.updateProjectionMatrix()
+ cam.aspect=innerWidth/innerHeight;cam.fov=fieldOfView();cam.updateProjectionMatrix()
  render.setPixelRatio(min(devicePixelRatio,limit,sqrt((touch?950000:2100000)/(innerWidth*innerHeight))))
  render.setSize(innerWidth,innerHeight)
 }
-const {stair,study,lantern,sky}=interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand})
+const {stair,study,lantern,sky}=interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand,skyCode,uniform})
 let area=scene,stepIndex=0,action=null,press=null,arrival=0
 function enter(next,px,pz,angle,tilt){
  area=next;x=px;z=pz;yaw=angle;pitch=tilt;arrival=time.value;action=null
@@ -388,7 +393,7 @@ function navigate(f,r,s,dt){
   let a=stepIndex*PI/16
   yaw+=(stepIndex-before)*PI/16
   x=1.68*cos(a);z=-1.68*sin(a);eye+=stepIndex*.185
-  if(stepIndex>=63.5){label='Enter keeper’s room';action=()=>enter(study,0,1.23,0,-.17)}
+  if(stepIndex>=63.5){label='Enter keeper’s room';action=()=>enter(study,0,1.59,0,-.141)}
   else if(stepIndex<.2){label='Return outside';action=()=>enter(scene,6,-18.32,PI,-.19);tip='Walk forward to climb'}
   else if(stepIndex<12)tip='Keep walking forward to climb'
  }else{
@@ -400,7 +405,7 @@ function navigate(f,r,s,dt){
    if(Math.abs(nx)<1.56&&nz< -1.14)nz=-1.14
    if(nx< -1.62&&nz<.31&&nz> -1.38)nx=-1.62
    if(nz>.6&&Math.abs(nx)>.61){
-    if(nx>0){label='Climb to lamp room';action=()=>enter(lantern,0,2.09,0,.012)}
+    if(nx>0){label='Climb to lamp room';action=()=>enter(lantern,0,2.14,0,-.08)}
     else{label='Return to stairs';action=()=>climb(64)}
    }else if(time.value-arrival<7)tip='Keeper’s room   ·   Move right from the entrance to climb'
   }else{
@@ -438,8 +443,13 @@ function frame(now){
   walk+=min(1,movement)*dt*8;amount+=(min(1,movement)-amount)*dt*9
  }
  let intro=1-ease(elapsed/1.35),tall=cam.aspect<=1
+ const target=fieldOfView()
+ if(Math.abs(cam.fov-target)>.02){
+  cam.fov+= (target-cam.fov)*(time.value-arrival<.12?1:dt*5)
+  cam.updateProjectionMatrix()
+ }
  cam.position.set(x,eye+.012*sin(t*1.52)+.036*amount*sin(walk),z)
- cam.rotation.set(pitch+intro*(tall?.025:.074)+.002*sin(t),yaw+intro*(tall?-.035:.195+.007*sin(t*.28)),.003*amount*sin(walk*.5),'YXZ')
+ cam.rotation.set(pitch+intro*(tall?-.012:.074)+.002*sin(t),yaw+intro*(tall?-.07:.195+.007*sin(t*.28)),.003*amount*sin(walk*.5),'YXZ')
  dome.position.copy(cam.position)
  sky.position.copy(cam.position)
  render.render(area,cam)
