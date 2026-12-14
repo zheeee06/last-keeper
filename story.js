@@ -1,25 +1,54 @@
 export const lines=[
- 'Can you hear me? There’s a ship coming through the fog. Please, bring the light back before she reaches the rocks.',
- 'That’s the spare fuse. I thought the sea had taken it.',
- 'You found my key. It opens the brass panel beneath the lens.',
- 'That cloth was my mother’s. A gentle pass will clear the salt.',
- 'There. Turn the switch. Let her see the way home.',
- 'She’s clear of the rocks. Thank you. I can rest now.'
+  "Finally. Someone's there. A boat's coming in blind and my light's gone dark. I can't reach it. You can.",
+  "That's my fuse. Dropped it running down the path. Don't laugh.",
+  "Brass key, top drawer. Mind the mug. It's been cold since Tuesday.",
+  "Salt gets on that glass every night. Forty years, I never once skipped it.",
+  "Fuse in. Turn the key. Then wait. She always takes a second.",
+  "There she is. She sees you. Stay a minute. It's quieter up there than you'd think."
 ]
 
+// Start each new card at a spoken pause, without altering the script.
+const breaks=[
+ ["A boat's", "and my", "I can't"],
+ ["Dropped", "Don't"],
+ ["It's been"],
+ ["Forty"],
+ ["Then wait."],
+ ["Stay a minute.", "It's quieter"]
+]
+export const subtitles=lines.map((line,i)=>{
+ const offsets=[0,...breaks[i].map(word=>line.indexOf(word)),line.length]
+ return offsets.slice(1).map((end,n)=>line.slice(offsets[n],end).trim())
+})
+const durations=[[2.65,2.15,2.25,2.95],[1.9,3.1,1.6],[3.5,3.1],[3.6,3.95],[2.65,3.55],[2.7,1.6,3.8]]
 export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,flame,core,crystal,lever,matte,put,cyl,box,flush,wood,iron,black,sea}){
  const {PI,sin,cos}=Math
  const gold=matte(0xc18a42),linen=matte(0xe3d1ac),ceramic=matte(0xe8e1c9)
  gold.roughness=.34;gold.emissive.setHex(0x402207)
  const inventory=[],items=[]
- const card=document.querySelector('#radio'),words=card.querySelector('span'),bag=document.querySelector('#bag')
+ const card=document.querySelector('#radio'),bag=document.querySelector('#bag')
  const names=['Fuse','Key','Lens cloth']
  const smooth=t=>t<0?0:t>1?1:t*t*(3-2*t)
  let speaking=0,locked=0,inspect=null,litAt=null,phase=0,stepAt=0
+ const pending=[]
+ let cue=-1,page=0
  function say(index,now){
-  speaking=now+(index===0?10:6)
-  words.textContent=lines[index]
+  if(cue>=0){pending.push(index);return}
+  cue=index;page=0
+  speaking=now+durations[index][0]
+  card.textContent=subtitles[index][0]
   card.classList.add('visible')
+ }
+ function advanceCaption(t){
+  if(cue<0||t<speaking)return
+  if(++page===subtitles[cue].length){
+   cue=-1
+   if(pending.length)say(pending.shift(),t)
+   else card.classList.remove('visible')
+  }else{
+   card.textContent=subtitles[cue][page]
+   speaking+=durations[cue][page]
+  }
  }
  function halo(room,x,y,z,s){
   const g=glow.clone()
@@ -57,7 +86,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
  cyl(gold,0,-.043,0,.011,.177)
  for(let y of [.02,.001,-.124])cyl(gold,0,y,0,.016,.013)
  for(let y of [-.101,-.074])box(gold,.022,y,0,.047,.02,.017)
- item(study,.045,1.011,-1.736,.73,-.96)
+ item(study,.045,.698,-1.204,.73,-.96)
  // Folded linen on a small service ledge to the right of the lamp.
  box(wood,.53,.875,.724,.48,.075,.41)
  for(let x of [.38,.65])box(iron,x,.72,.624,.036,.276,.08)
@@ -123,7 +152,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
  flush(cover);cover.position.set(-.378,.547,.743);lantern.add(cover)
  function reset(){
   phase=locked=speaking=stepAt=0;litAt=inspect=null
-  inventory.length=0;bag.textContent=''
+  inventory.length=pending.length=0;bag.textContent='';cue=-1
   card.classList.remove('visible')
   for(let obj of items){
    obj.group.visible=true;obj.group.scale.setScalar(1)
@@ -151,12 +180,12 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
   if(phase===4){litAt=now;bag.textContent=''}
  }
  function update(t,camera){
-  if(t>speaking)card.classList.remove('visible')
+  advanceCaption(t)
   const obj=items[inventory.length]
   if(obj){
    obj.group.position.y=obj.home.y+.014*sin(2*t)
    obj.group.rotation.set(0,0,obj.tilt+.064*sin(t))
-   obj.group.rotation.x=obj.room===study?-.87:0
+   obj.group.rotation.x=obj.room===study?-1.35:0
    obj.mark.position.y=.27+.032*sin(2*t)
    obj.mark.rotation.y=t*1.4;obj.spark.position.y=obj.mark.position.y
    obj.light.material.opacity=.53+.19*cos(t*3)
@@ -196,10 +225,16 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
    rag.rotation.set(1.38,.16*cos(a*PI*3),0)
    rag.scale.setScalar(smooth(age/.25)*(1-smooth((age-2.52)/.33)))
   }
-  if(phase>=4)lever.rotation.z=-.52+1.3*smooth((t-litAt)/.62)
+  if(phase>=4){
+   const turn=1.3*smooth((t-litAt)/.72)
+   lever.rotation.z=-.52+turn
+   key.visible=true;key.scale.setScalar(.9)
+   key.position.set(0,.54,.81)
+   key.rotation.set(PI/2,turn,0)
+  }
   if(phase===3)crystal.uniforms.salt.value=.25*(1-smooth(age/2.4))
   if(litAt===null)return
-  const progress=t-litAt,power=smooth(progress/2.3)
+  const progress=t-litAt,power=smooth((progress-1.55)/1.6)
   beamGroup.visible=inside.visible=true
   beamGroup.rotation.y=progress*.51-.8;beam.uniforms.clock.value=progress
   core.emissive.setRGB(1,.8,.43).multiplyScalar(power*4)
@@ -207,7 +242,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
   glass.emissive.setRGB(1,.68,.32).multiplyScalar(power*2)
   outside.material.opacity=.9+.7*Math.pow(Math.abs(cos(beamGroup.rotation.y+.17)),26)
   lamp.intensity=0;glow.visible=false;flame.color.setHex(0x282625)
-  if(progress>10&&phase===4){say(5,t);phase=5}
+  if(progress>9.7&&phase===4){say(5,t);phase=5}
  }
  return {reset,say,collect,restore,update,items,get count(){return inventory.length},
   get phase(){return phase},get stepAt(){return stepAt},get litAt(){return litAt},busy:t=>t<locked}

@@ -2,7 +2,13 @@ import {story} from './story.js'
 import {interior} from './interior.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-const $=s=>document.querySelector(s),touch=navigator.maxTouchPoints>0
+const $=s=>document.querySelector(s)
+let touch=navigator.maxTouchPoints>0||matchMedia('(any-pointer: coarse)').matches
+addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&!touch){
+  touch=true;document.body.classList.add('touch')
+ }
+})
 document.body.classList.toggle('touch',touch)
 const render=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
 document.body.prepend(render.domElement)
@@ -414,7 +420,7 @@ function navigate(f,r,s,dt){
   }else if(!count&&elapsed>10)tip='Find the glow on the path'
   else if(z<-17.65){label='Enter lighthouse';action=()=>climb(0)}
   else if(count&&z> -9.6)tip='Follow the path to the lighthouse'
-  else if(elapsed<6)tip=touch?'Left thumb to walk   ·   Drag right to look':'W A S D  to walk   ·   Mouse to look'
+  else if(elapsed<6)tip=touch?'Left to walk · Drag right to look':'W A S D  to walk   ·   Mouse to look'
   eye=height(z)+1.63
  }else if(area===stair){
   const before=stepIndex
@@ -432,10 +438,11 @@ function navigate(f,r,s,dt){
   if(dist>limit){nx*=limit/dist;nz*=limit/dist}
   if(room){
    if(Math.abs(nx)<1.56&&nz< -1.14)nz=-1.14
+   if(abs(nx)<.61&&nz<-.57)nz=-.57
    if(nx< -1.62&&nz<.31&&nz> -1.38)nx=-1.62
-   if(count===1&&hypot(nx-.045,nz+1.736)<1.92)pickup(1,'brass key')
+   if(count===1&&hypot(nx-.045,nz+1.204)<1.89)pickup(1,'brass key')
    else if(nz>.6&&nx<-.61){label='Return to stairs';action=()=>climb(64)}
-   else if(count===1)tip='Find the key on the desk'
+   else if(count===1)tip='Find the key in the top drawer'
    else if(nz>.6&&nx>.61){label='Climb to lamp room';action=()=>enter(lantern,0,2.14,0,-.08)}
    else tip='Take the right door opposite the desk'
   }else{
@@ -447,7 +454,7 @@ function navigate(f,r,s,dt){
     if(hypot(nx-.515,nz-.76)<1.77)pickup(2,'lens cloth')
     else tip='Look beside the brass panel'
    }else if(nz>.8&&abs(nx)<1.3){
-    label=['Unlock brass panel','Fit fuse','Polish lens','Turn on the light'][tale.phase]
+    label=['Unlock brass panel','Fit fuse','Polish lens','Turn the key'][tale.phase]
     action=()=>{tale.restore(time.value);reset()}
    }else tip='Return to the brass panel'
   }
@@ -498,7 +505,7 @@ function frame(now){
   document.body.classList.add('finale')
   if(age<4){
    cam.position.set(0,1.61,2.14)
-   cam.rotation.set(-.08+.22*ease(age/3),0,0,'YXZ')
+   cam.rotation.set(-.52+.66*ease((age-.65)/2.2),0,0,'YXZ')
   }else{
    // Cut back to the view from the jetty for the answering signal.
    area=scene

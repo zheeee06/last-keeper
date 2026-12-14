@@ -15,9 +15,6 @@
 #bag,#radio,#ending{position:fixed;pointer-events:none;text-shadow:0 1px 7px #000}
 #bag{left:max(5%,env(safe-area-inset-left));top:calc(4% + env(safe-area-inset-top));font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#ffe6b5;background:#091526a3;border-radius:16px;padding:8px 14px}
 #bag:empty{display:none}
-#radio{left:50%;transform:translateX(-50%);bottom:19%;width:min(520px,65vw);font-size:clamp(16px,1.6vw,20px);line-height:1.38;text-align:center;text-wrap:balance;opacity:0;transition:opacity .55s;padding:10px 14px 14px;background:radial-gradient(ellipse at center,#04111fe8 12%,#091626ac 55%,transparent 75%);border-radius:12px}
-#radio.visible{opacity:1}
-#radio b{display:block;color:#ffdaa0;letter-spacing:.22em;font-size:11px;margin-bottom:6px;text-transform:uppercase}
 #hint.active{pointer-events:auto;cursor:pointer}
 #ending{inset:0;display:grid;place-items:center;opacity:0;background:linear-gradient(#04101cc9,#040e19f7);transition:opacity 1.8s;text-align:center;font:400 min(8vw,8vh) Cinzel,serif}
 #ending small{color:#f1c383;margin-bottom:1.4em}
@@ -25,17 +22,29 @@
 .finished #ending{opacity:1;pointer-events:auto}
 .finale #dot,.finale #stick,.finale #hint,.finale #bag{opacity:0!important;pointer-events:none}
 @media(max-aspect-ratio:1/1){
- #radio{width:95%;bottom:auto;top:14%;font-size:clamp(16px,4.2vw,20px);background:linear-gradient(90deg,transparent,#051322ab 12% 88%,transparent)}
  #bag{font-size:clamp(10px,2.55vw,13px);letter-spacing:.09em}
- .finale #radio{bottom:14%;top:auto}
 }
-@media(min-aspect-ratio:1/1) and (max-height:580px){#radio{font-size:14px;bottom:3%;width:61%}#bag{font-size:10px;top:2%}.touch #hint{top:12%}}
+@media(min-aspect-ratio:1/1) and (max-height:580px){#bag{font-size:10px;top:2%}.touch #hint{top:12%}}
 .inspecting #dot,.inspecting #stick{opacity:0!important}
 @media(max-aspect-ratio:1/1){
- .touch #hint.active,#hint.active{bottom:calc(9% + env(safe-area-inset-bottom));left:67%;max-width:56%;font-size:clamp(12px,3.4vw,16px);padding:13px 16px}
+ .touch #hint.active,#hint.active{bottom:max(9%,env(safe-area-inset-bottom));left:67%;max-width:56%;font-size:clamp(12px,3.4vw,16px);padding:13px 16px}
  .inspecting #hint,.touch.inspecting #hint{bottom:10%}
 }
 @media(min-aspect-ratio:1/1){
  body:not(.touch) #hint{top:8%;bottom:auto;max-width:55%}
- body:not(.touch) #radio{bottom:5%}
+}
+#radio{
+ left:50%;bottom:13%;transform:translateX(-50%);width:min(90vw,720px);
+ color:white;font:500 clamp(16px,2vw,24px)/1.28 Karla,Arial,sans-serif;
+ text-align:center;text-wrap:balance;text-shadow:0 1px 3px #000,0 2px 9px #000e;
+ opacity:0;transition:opacity .18s;
+}
+#radio.visible{opacity:1}
+@media(max-aspect-ratio:1/1){
+ #radio{bottom:24%;width:92%;font-size:clamp(14px,4.4vw,22px)}
+ body.play #hint:not(.active){top:15%;bottom:auto;max-width:70%}
+}
+@media(max-height:540px){
+ #radio{bottom:10%;font-size:min(4.4vw,16px)}
+ body.play #hint,body.play #hint.active{bottom:auto;top:16%;left:50%;max-width:64%;padding:6px 12px}
 }

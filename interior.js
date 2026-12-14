@@ -129,7 +129,13 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
   cyl(wood,x,.38,z,.088,.76,.054)
   cyl(brass,x,.062,z,.075,.108)
  }
- for(let i of [-1,0,1]){
+ // Leave the central drawer pulled out beneath the logbook.
+ box(wood,0,.582,-1.52,.77,.045,.94,.58)
+ for(let x of [-.365,.365])box(wood,x,.66,-1.52,.04,.15,.94,.62)
+ box(wood,0,.651,-1.034,.775,.178,.051,.77)
+ disc(brass,0,.669,-.996,.041)
+ tor(brass,0,.63,-.975,.042,.007,false)
+ for(let i of [-1,1]){
   box(wood,i*.788,.661,-1.98,.774,.19,.83,.69)
   disc(brass,i*.788,.68,-1.55,.041)
   tor(brass,i*.788,.639,-1.518,.042,.007,false)

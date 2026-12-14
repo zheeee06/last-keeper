@@ -1,13 +1,13 @@
 # The Last Keeper
 
-A first-person lighthouse adventure for portrait phones and desktop. This Stage 3 preview tells the Keeper’s story through captions. Audio is still in production.
+A first-person lighthouse adventure for portrait phones and desktop. This Stage 3.1 preview tells the Keeper’s story through captions. Audio is pending approval.
 
-[Download Stage 3 for HTML5](https://raw.githubusercontent.com/zheeee06/last-keeper/main/downloads/Keeper-stage-3.zip) · [Browse the 9:16 screenshots](screens/stage-3)
+[Download Stage 3.1 for HTML5](https://raw.githubusercontent.com/zheeee06/last-keeper/main/downloads/Keeper-stage-3.1.zip) · [Browse the 9:16 screenshots](screens/stage-3.1)
 
 <p>
- <img src="screens/stage-3/title.jpg" width="31%" alt="The tower in the mist">
- <img src="screens/stage-3/study.jpg" width="31%" alt="The keeper’s desk">
- <img src="screens/stage-3/lens.jpg" width="31%" alt="The unlit lamp">
+ <img src="screens/stage-3.1/title.jpg" width="31%" alt="The tower in the mist">
+ <img src="screens/stage-3.1/pickedkey.jpg" width="31%" alt="The keeper’s desk">
+ <img src="screens/stage-3.1/answer.jpg" width="31%" alt="The beam over the jetty">
 </p>
 
 ## Play
@@ -25,10 +25,10 @@ Serve this directory with `python3 -m http.server 3000` and open http://localhos
 
 Use `npm ci` and `npm run build` to rebuild app.js. The textures are ready to use. To regenerate them from raw, run `python3 assets.py` with Pillow, NumPy and SciPy installed.
 
-With Chromium at /usr/bin/chromium, run `node check.cjs` to check the bundle or `node tour.cjs` for the accelerated offline walkthrough and portrait captures.
+With Chromium at /usr/bin/chromium, run `node check.cjs` to check the bundle, `node captions.cjs` to check subtitle wrapping and hint placement, or `node tour.cjs` for the accelerated offline walkthrough and portrait captures.
 
 ## Publishing
 
-For GitHub Pages use the root of main. For itch.io upload the Stage 3 ZIP as a browser game, set the viewport to 9:16 and enable mobile support. The ZIP includes index.html, portrait.css, app.js, textures, fonts and credits at the root.
+For GitHub Pages use the root of main. For itch.io upload the Stage 3.1 ZIP as a browser game, set the viewport to 9:16 and enable mobile support. The ZIP includes index.html, portrait.css, app.js, textures, fonts and credits at the root.
 
-Previous builds are available for [Stage 1](downloads/Keeper-stage-1.zip) and [Stage 2](downloads/Keeper-stage-2.zip). See credits.txt and the included license files for third-party assets.
+Previous builds are available for [Stage 1](downloads/Keeper-stage-1.zip), [Stage 2](downloads/Keeper-stage-2.zip) and [Stage 3](downloads/Keeper-stage-3.zip). See credits.txt and the included license files for third-party assets.
