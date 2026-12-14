@@ -32,11 +32,11 @@ export function fresnel(T){
  const size=new T.Vector2()
  const background={value:null}
  const material=new T.ShaderMaterial({
-  uniforms:{background,size:{value:size}},transparent:true,depthWrite:true,
+  uniforms:{background,size:{value:size},salt:{value:.25}},transparent:true,depthWrite:true,
   vertexShader:`varying vec3 norm,pos;
    void main(){norm=normal;pos=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 norm,pos;
-   uniform sampler2D background;uniform vec2 size;
+   uniform float salt;uniform sampler2D background;uniform vec2 size;
    void main(){
     vec3 n=normalize(norm),v=normalize(pos-cameraPosition),r=reflect(v,n);
     vec3 bend=mat3(viewMatrix)*(refract(v,n,1./1.49)-v);
@@ -47,7 +47,8 @@ export function fresnel(T){
     float shine=pow(max(0.,dot(r,normalize(vec3(-.68,.27,.8)))),32.);
     vec3 refl=vec3(.16,.17,.19)+vec3(.63,.62,.59)*windowLight;
     vec3 col=mix(behind,refl,f)+windowLight*.059+vec3(.28,.211,.135)*shine;
-    gl_FragColor=vec4(col,1.);
+    float film=sin(pos.y*42.+pos.x*18.)*.16+.28;
+    gl_FragColor=vec4(mix(col,vec3(.68,.649,.59),salt*film),1.);
    }`
  })
  material.onBeforeRender=renderer=>{

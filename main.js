@@ -1,3 +1,4 @@
+import {story} from './story.js'
 import {interior} from './interior.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -312,6 +313,7 @@ let playing=false,yaw=0,pitch=.121,x=0,z=14,walk=0,amount=0,elapsed=0
 const keys=new Set(),stick=$('#stick'),hint=$('#hint')
 let moveID,lookID,cx,cy,px,py,mx=0,my=0
 function look(dx,dy){
+ if(tale.litAt!==null||tale.busy(time.value))return
  yaw-=dx; pitch=clamp(pitch-dy,-1.37,1.45)
 }
 function reset(){stick.style.left=stick.style.top='';keys.clear();moveID=lookID=null;mx=my=0;stick.firstElementChild.style.transform=''}
@@ -319,8 +321,8 @@ addEventListener('blur',reset)
 addEventListener('keydown',e=>keys.add(e.code))
 addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('pointerdown',e=>{
- if(!playing)return
- if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&e.clientY>innerHeight*.52&&moveID==null){
+ if(!playing||tale.litAt!==null)return
+ if(e.pointerType==='touch'&&e.target!==hint&&e.clientX<innerWidth*.45&&e.clientY>innerHeight*.52&&moveID==null){
   moveID=e.pointerId;cx=e.clientX;cy=e.clientY
   const radius=stick.offsetWidth/2;stick.style.left=clamp(cx-radius,6,innerWidth-2*radius-6)+'px';stick.style.top=clamp(cy-radius,6,innerHeight-2*radius-6)+'px'
  }else if(!document.pointerLockElement){
@@ -329,6 +331,7 @@ addEventListener('pointerdown',e=>{
 })
 addEventListener('mousemove',e=>{if(document.pointerLockElement)look(e.movementX*.002,e.movementY*.002)})
 addEventListener('pointermove',e=>{
+ if(press?.id===e.pointerId&&hypot(e.clientX-press.x,e.clientY-press.y)>10)press=null
  if(e.pointerId===moveID){
   let dx=e.clientX-cx,dy=e.clientY-cy,l=max(38,hypot(dx,dy))
   mx=dx/l;my=dy/l;stick.firstElementChild.style.transform='translate('+38*mx+'px,'+38*my+'px)'
@@ -345,6 +348,7 @@ render.domElement.onclick=lock
 $('main').onclick=()=>{
  if($('button').disabled||playing)return
  playing=true;document.body.classList.add('play');lock()
+ tale.say(0,time.value)
 }
 function fieldOfView(){
  if(cam.aspect>1)return 62
@@ -356,7 +360,8 @@ function resize(){
  render.setPixelRatio(min(devicePixelRatio,limit,sqrt((touch?950000:2100000)/(innerWidth*innerHeight))))
  render.setSize(innerWidth,innerHeight)
 }
-const {stair,study,lantern,sky}=interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand,skyCode,uniform})
+const {stair,study,lantern,sky,lever,core,crystal}=interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,matte,glow,dome,ocean,rand,skyCode,uniform})
+const tale=story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,flame,core,crystal,lever,matte,put,cyl,box,flush,wood,iron,black,sea})
 let area=scene,stepIndex=0,action=null,press=null,arrival=0
 function enter(next,px,pz,angle,tilt){
  area=next;x=px;z=pz;yaw=angle;pitch=tilt;arrival=time.value;action=null
@@ -366,7 +371,11 @@ function enter(next,px,pz,angle,tilt){
 function climb(at){
  stepIndex=at;enter(stair,0,0,at*PI/16+.74,.07)
 }
-function interact(){if(playing&&action)action()}
+function interact(){
+ if(playing&&action&&!tale.busy(time.value)&&tale.litAt===null){
+  const current=action;action=null;current()
+ }
+}
 addEventListener('keydown',e=>{if(!e.repeat&&['KeyE','Space'].includes(e.code))interact()})
 addEventListener('pointerdown',e=>{
  if(playing&&e.pointerId!==moveID)press={id:e.pointerId,x:e.clientX,y:e.clientY}
@@ -379,17 +388,37 @@ addEventListener('pointerup',e=>{
 function navigate(f,r,s,dt){
  action=null
  let label='',tip='',eye=1.61
+ const now=time.value,count=tale.count
+ const pickup=(index,name)=>{label='Take '+name;action=()=>tale.collect(index,time.value)}
+ if(tale.busy(now)){
+  s=0;f=0;r=0
+  if(tale.phase>0){
+   const k=1-Math.exp(-5*dt)
+   x*=1-k;z+=(2.12-z)*k
+   yaw+=Math.atan2(-sin(yaw),cos(yaw))*k
+   const tilt=tale.phase===3?-.48+.5*ease((now-tale.stepAt)/2.4):-.52
+   pitch+=(tilt-pitch)*k
+  }
+ }
  const dx=s*(r*cos(yaw)-f*sin(yaw)),dz=-s*(f*cos(yaw)+r*sin(yaw))
  if(area===scene){
   z=clamp(z+dz,-18.78,15.35)
   x=center(z)+clamp(x+dx-center(z),-.86,.86)
+  if(!count&&z< -4.6)x*=1-dt*5
+  if(count&&z< -7.12&&z> -8.08)x=max(x,center(z)-.086)
   if(z<-16&&f>0)x+=(6-x)*ease((-z-16)/2)*min(1,dt*3)
-  if(z<-17.65){label='Enter lighthouse';action=()=>climb(0)}
+  // Stop on the accessible side of the box so the fuse stays within reach.
+  if(!count&&z< -5.61)z=-5.61
+  if(!count&&z< -4.94){
+   pickup(0,'fuse')
+  }else if(!count&&elapsed>10)tip='Find the glow on the path'
+  else if(z<-17.65){label='Enter lighthouse';action=()=>climb(0)}
+  else if(count&&z> -9.6)tip='Follow the path to the lighthouse'
   else if(elapsed<6)tip=touch?'Left thumb to walk   ·   Drag right to look':'W A S D  to walk   ·   Mouse to look'
   eye=height(z)+1.63
  }else if(area===stair){
   const before=stepIndex
-  stepIndex=clamp(before+f*dt*4.25,0,64)
+  stepIndex=clamp(before+f*dt*2.85,0,64)
   let a=stepIndex*PI/16
   yaw+=(stepIndex-before)*PI/16
   x=1.68*cos(a);z=-1.68*sin(a);eye+=stepIndex*.185
@@ -404,16 +433,29 @@ function navigate(f,r,s,dt){
   if(room){
    if(Math.abs(nx)<1.56&&nz< -1.14)nz=-1.14
    if(nx< -1.62&&nz<.31&&nz> -1.38)nx=-1.62
-   if(nz>.6&&Math.abs(nx)>.61){
-    if(nx>0){label='Climb to lamp room';action=()=>enter(lantern,0,2.14,0,-.08)}
-    else{label='Return to stairs';action=()=>climb(64)}
-   }else if(time.value-arrival<7)tip='Keeper’s room   ·   Move right from the entrance to climb'
+   if(count===1&&hypot(nx-.045,nz+1.736)<1.92)pickup(1,'brass key')
+   else if(nz>.6&&nx<-.61){label='Return to stairs';action=()=>climb(64)}
+   else if(count===1)tip='Find the key on the desk'
+   else if(nz>.6&&nx>.61){label='Climb to lamp room';action=()=>enter(lantern,0,2.14,0,-.08)}
+   else tip='Take the right door opposite the desk'
   }else{
    if(dist<1.28){nx*=1.28/dist;nz*=1.28/dist}
-   if(nz>1.28&&abs(nx)<1.05){label='Return to keeper’s room';action=()=>enter(study,1.43,1.54,.45,-.16)}
-   tip='Lamp room   ·   End of stage 2'
+   const nearHatch=nz>1.28&&abs(nx)<1.05
+   if(nearHatch&&cos(yaw)<-.3){
+    label='Return to keeper’s room';action=()=>enter(study,1.43,1.54,.45,-.16)
+   }else if(count===2){
+    if(hypot(nx-.515,nz-.76)<1.77)pickup(2,'lens cloth')
+    else tip='Look beside the brass panel'
+   }else if(nz>.8&&abs(nx)<1.3){
+    label=['Unlock brass panel','Fit fuse','Polish lens','Turn on the light'][tale.phase]
+    action=()=>{tale.restore(time.value);reset()}
+   }else tip='Return to the brass panel'
   }
   x=nx;z=nz
+ }
+ if(tale.busy(now)){
+  action=null;label=''
+  tip=['','Unlocking…','Fitting the fuse…','Clearing the glass…'][tale.phase]||''
  }
  const msg=[tip,label?(touch?'Tap  ·  ':'E  ·  ')+label:''].filter(Boolean).join('\n')
  if(hint.textContent!==msg)hint.textContent=msg
@@ -435,10 +477,10 @@ function frame(now){
  time.value+=dt;let t=time.value
  lamp.intensity=24+sin(t*5)+sin(t*8)
  let eye=height(z)+1.63
- if(playing){
+ if(playing&&tale.litAt===null){
   elapsed+=dt
   let f=keys.has('KeyW')-keys.has('KeyS')-my,r=keys.has('KeyD')-keys.has('KeyA')+mx
-  let movement=hypot(f,r),s=dt*1.86/max(1,movement)
+  let movement=hypot(f,r),s=dt*1.32/max(1,movement)
   eye=navigate(f,r,s,dt)
   walk+=min(1,movement)*dt*8;amount+=(min(1,movement)-amount)*dt*9
  }
@@ -450,10 +492,39 @@ function frame(now){
  }
  cam.position.set(x,eye+.012*sin(t*1.52)+.036*amount*sin(walk),z)
  cam.rotation.set(pitch+intro*(tall?-.012:.074)+.002*sin(t),yaw+intro*(tall?-.07:.195+.007*sin(t*.28)),.003*amount*sin(walk*.5),'YXZ')
+ if(tale.litAt!==null){
+  const age=t-tale.litAt
+  action=null
+  document.body.classList.add('finale')
+  if(age<4){
+   cam.position.set(0,1.61,2.14)
+   cam.rotation.set(-.08+.22*ease(age/3),0,0,'YXZ')
+  }else{
+   // Cut back to the view from the jetty for the answering signal.
+   area=scene
+   const k=ease((age-4)/17)
+   cam.position.set(-.42+k*.74,3.04,13-2*k)
+   cam.rotation.set(.185,-.18+.045*k,0,'YXZ')
+  }
+  if(age>=19&&!document.body.classList.contains('finished')){
+   document.body.classList.add('finished')
+   if(document.pointerLockElement)document.exitPointerLock()
+  }
+ }
+ if(playing){
+  tale.update(t,cam)
+  document.body.classList.toggle('inspecting',tale.busy(t))
+ }
  dome.position.copy(cam.position)
  sky.position.copy(cam.position)
  render.render(area,cam)
  requestAnimationFrame(frame)
+}
+$('#again').onclick=()=>{
+ reset();tale.reset();playing=false;elapsed=walk=amount=stepIndex=0
+ enter(scene,0,14,0,.121)
+ document.body.classList.remove('finished','finale','play')
+ hint.textContent='';hint.style.opacity=0
 }
 T.DefaultLoadingManager.onLoad=async()=>{
  await document.fonts.ready

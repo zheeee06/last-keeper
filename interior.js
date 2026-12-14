@@ -229,11 +229,12 @@ export function interior({T,put,box,cyl,line,flush,wood,stone,iron,door,black,ma
   box(iron,.57*sin(a),.491,.57*cos(a),.066,.432,.115,1,0,a)
  }
  tor(brass,0,.54,.671,.095,.009,false)
- box(brass,0,.54,.694,.037,.157,.028,1,0,0,-.52)
+ const lever=new T.Mesh(new T.BoxGeometry(.037,.157,.028),new T.MeshStandardMaterial({color:0xd69e42}))
+ lever.position.set(0,.54,.694);lantern.add(lever)
  for(let y of [.04,.2])tor(brass,0,y,0,.822,.015)
  for(let h of [1.09,2.57])tor(brass,0,h,0,.707,.038)
  const sideLight=new T.DirectionalLight(0xffe7c7,2.05)
  sideLight.position.set(3,4,6);lantern.add(sideLight)
  flush(lantern)
- return {stair,study,lantern,sky}
+ return {stair,study,lantern,sky,lever,core,crystal}
 }

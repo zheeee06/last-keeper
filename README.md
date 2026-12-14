@@ -1,27 +1,34 @@
 # The Last Keeper
 
-**Stage 2 • Inside the lighthouse**
+A first-person lighthouse adventure for portrait phones and desktop. This Stage 3 preview tells the Keeper’s story through captions. Audio is still in production.
 
-[Download the Stage 2 game ZIP](downloads/Keeper-stage-2.zip) · [Stage 1 game ZIP](downloads/Keeper-stage-1.zip)
+[Download Stage 3 for HTML5](https://raw.githubusercontent.com/zheeee06/last-keeper/main/downloads/Keeper-stage-3.zip) · [Browse the 9:16 screenshots](screens/stage-3)
 
-Walk along the jetty and up the hill. Tap or press E at the door. Hold forward to follow the spiral stairs and interact again at the top. Explore the keeper’s desk, then move right from the room entrance to reach the lamp room. The left door leads back down. This preview is silent and ends at the unlit lens.
+<p>
+ <img src="screens/stage-3/title.jpg" width="31%" alt="The tower in the mist">
+ <img src="screens/stage-3/study.jpg" width="31%" alt="The keeper’s desk">
+ <img src="screens/stage-3/lens.jpg" width="31%" alt="The unlit lamp">
+</p>
 
-![The keeper’s desk](screens/study.jpg)
+## Play
 
-Tap **Tap to begin**. On a phone, hold and slide your left thumb to walk and drag the right side to look. On desktop, use WASD and the mouse. Click and drag if the browser blocks mouse capture.
+Tap **Tap to begin**. Walk from the jetty to the lighthouse and restore its beam before the ship passes. Look for a small golden glow along the path, at the desk and beside the lens.
 
-## Run locally
+- **Phone** — Hold the phone upright. Slide your left thumb on the stick, drag on the right to look around and tap a prompt to interact.
+- **Desktop** — Use WASD and the mouse. Press E or click to interact. Drag to look if the browser blocks mouse capture.
 
-Serve this directory with `python3 -m http.server 3000` and open http://localhost:3000 in a WebGL 2 browser. All game assets load locally. Once loaded, the current session works offline.
+Hold forward on the spiral stairs. Back up to descend. In the keeper’s room, the door on your right as you enter leads up to the lamp. Turn around at the hatch to go back.
 
-## Development
+## Run and build
 
-Run `npm ci` and `npm run build` to rebuild app.js from main.js. The textures are ready to use. To regenerate them from raw, run `python3 assets.py` with Pillow, NumPy and SciPy installed.
+Serve this directory with `python3 -m http.server 3000` and open http://localhost:3000 in a WebGL 2 browser. All assets are local. Once loaded, the current session works offline.
 
-With the server running and Chromium installed at /usr/bin/chromium, run `node check.cjs` for screen captures or `node tour.cjs` for an accelerated offline walkthrough.
+Use `npm ci` and `npm run build` to rebuild app.js. The textures are ready to use. To regenerate them from raw, run `python3 assets.py` with Pillow, NumPy and SciPy installed.
+
+With Chromium at /usr/bin/chromium, run `node check.cjs` to check the bundle or `node tour.cjs` for the accelerated offline walkthrough and portrait captures.
 
 ## Publishing
 
-Serve main from the repository root with GitHub Pages. Tag each stage as stage-N. Package index.html, app.js, WebP textures, WOFF2 fonts and TXT credits and licenses at the root of the itch.io ZIP.
+For GitHub Pages use the root of main. For itch.io upload the Stage 3 ZIP as a browser game, set the viewport to 9:16 and enable mobile support. The ZIP includes index.html, portrait.css, app.js, textures, fonts and credits at the root.
 
-See credits.txt and the included license files for third-party assets.
+Previous builds are available for [Stage 1](downloads/Keeper-stage-1.zip) and [Stage 2](downloads/Keeper-stage-2.zip). See credits.txt and the included license files for third-party assets.
