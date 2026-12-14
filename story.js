@@ -1,3 +1,4 @@
+import {sound} from './sound.js'
 export const lines=[
   "Finally. Someone's there. A boat's coming in blind and my light's gone dark. I can't reach it. You can.",
   "That's my fuse. Dropped it running down the path. Don't laugh.",
@@ -34,6 +35,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
  let cue=-1,page=0
  function say(index,now){
   if(cue>=0){pending.push(index);return}
+  sound.radio(index)
   cue=index;page=0
   speaking=now+durations[index][0]
   card.textContent=subtitles[index][0]
@@ -167,6 +169,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
  reset()
  function collect(index,now){
   if(index!==inventory.length||now<locked)return
+  sound.play('pickup')
   inventory.push(names[index]);say(index+1,now)
   bag.textContent=inventory.join('   ·   ')
   const obj=items[index];obj.mark.visible=obj.spark.visible=false
@@ -175,6 +178,7 @@ export function story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,
  function restore(now){
   if(phase>=4||now<locked||inventory.length!==3)return
   phase++;stepAt=now
+  sound.restore(phase)
   locked=now+[0,2.1,2.65,5.1,0][phase]
   if(phase===3)say(4,now)
   if(phase===4){litAt=now;bag.textContent=''}

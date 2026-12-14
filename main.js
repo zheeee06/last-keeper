@@ -1,3 +1,5 @@
+import {sound,preload} from './sound.js'
+const audioReady=preload()
 import {story} from './story.js'
 import {interior} from './interior.js'
 import * as T from 'three'
@@ -354,6 +356,7 @@ render.domElement.onclick=lock
 $('main').onclick=()=>{
  if($('button').disabled||playing)return
  playing=true;document.body.classList.add('play');lock()
+ sound.start()
  tale.say(0,time.value)
 }
 function fieldOfView(){
@@ -370,6 +373,8 @@ const {stair,study,lantern,sky,lever,core,crystal}=interior({T,put,box,cyl,line,
 const tale=story({T,scene,study,lantern,glow,ground,center,base,glass,lamp,flame,core,crystal,lever,matte,put,cyl,box,flush,wood,iron,black,sea})
 let area=scene,stepIndex=0,action=null,press=null,arrival=0
 function enter(next,px,pz,angle,tilt){
+ if(playing)sound.play('door')
+ sound.place(next===scene?'outside':next===study?'study':next===stair?'stairs':'lamp')
  area=next;x=px;z=pz;yaw=angle;pitch=tilt;arrival=time.value;action=null
  reset()
  render.domElement.animate([{opacity:.04},{opacity:1}],{duration:360})
@@ -488,7 +493,10 @@ function frame(now){
   elapsed+=dt
   let f=keys.has('KeyW')-keys.has('KeyS')-my,r=keys.has('KeyD')-keys.has('KeyA')+mx
   let movement=hypot(f,r),s=dt*1.32/max(1,movement)
+  const ox=x,oz=z,oldStep=stepIndex
   eye=navigate(f,r,s,dt)
+  if(area===stair)sound.move('iron',Math.abs(stepIndex-oldStep)*.415)
+  else if(movement>0)sound.move(area===scene&&z<-.5?'stone':area===lantern?'iron':'wood',hypot(x-ox,z-oz))
   walk+=min(1,movement)*dt*8;amount+=(min(1,movement)-amount)*dt*9
  }
  let intro=1-ease(elapsed/1.35),tall=cam.aspect<=1
@@ -514,6 +522,7 @@ function frame(now){
    cam.rotation.set(.185,-.18+.045*k,0,'YXZ')
   }
   if(age>=19&&!document.body.classList.contains('finished')){
+   sound.stop()
    document.body.classList.add('finished')
    if(document.pointerLockElement)document.exitPointerLock()
   }
@@ -534,7 +543,7 @@ $('#again').onclick=()=>{
  hint.textContent='';hint.style.opacity=0
 }
 T.DefaultLoadingManager.onLoad=async()=>{
- await document.fonts.ready
+ await Promise.all([document.fonts.ready,audioReady])
  frame(performance.now())
  $('button').textContent='Tap to begin';$('button').disabled=false
 }
